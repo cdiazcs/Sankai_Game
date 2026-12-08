@@ -1,0 +1,18 @@
+test_campaign (test_game.Campaign.test_campaign) ... ok
+test_dash_independent (test_game.Campaign.test_dash_independent) ... ok
+test_defeat (test_game.Campaign.test_defeat) ... ok
+test_domain_locked (test_game.Campaign.test_domain_locked) ... ok
+test_energy (test_game.Campaign.test_energy) ... ok
+test_locked_skill (test_game.Campaign.test_locked_skill) ... ok
+test_reset (test_game.Campaign.test_reset) ... ok
+test_timeout (test_game.Campaign.test_timeout) ... ok
+test_bezier (test_game.Geometry.test_bezier) ... ok
+test_interpolation (test_game.Geometry.test_interpolation) ... ok
+test_normalization (test_game.Geometry.test_normalization) ... ok
+test_reflection (test_game.Geometry.test_reflection) ... ok
+test_rotation (test_game.Geometry.test_rotation) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.001s
+
+OK
