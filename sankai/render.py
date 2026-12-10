@@ -11,21 +11,26 @@ from .graphics.boss_view import BossView
 from .graphics.boss_fx import boss_title
 from .ui import endscreen
 from .ui.prologue_view import PrologueView
+from .ui import display
+from .ui.intro_panel import IntroPanel
 
 class Renderer:
     def __init__(self, screen):
-        self.s = screen
+        self.window = screen
+        self.s = self.frame = pg.Surface((W, H))   # lienzo lógico: el juego siempre dibuja a W×H
+        self._dest = None                           # zona escalada de la ventana (se recalcula al cambiarla)
+        self.intro = IntroPanel()
         self.fonts = {}
         hud.reset_fonts()   # Fase 7: las fuentes cacheadas de una sesión anterior de pygame no son válidas
         self.backgrounds = [self.make_background(i) for i in range(4)]
         # Fase 2: canvas interno (temblor), efectos y sprites cacheados
-        self.canvas = pg.Surface(screen.get_size())
+        self.canvas = pg.Surface((W, H))
         self.fx = FX()
-        self.fx_view = sprites.FXView(screen.get_size())
+        self.fx_view = sprites.FXView((W, H))
         self.sprites = sprites.PersonCache()
-        self.spirit = SpiritView(screen.get_size())
-        self.boss_view = BossView(screen.get_size())
-        self.prologue_view = PrologueView(screen.get_size())
+        self.spirit = SpiritView((W, H))
+        self.boss_view = BossView((W, H))
+        self.prologue_view = PrologueView((W, H))
         self.clock = time.perf_counter
         self._last = None
 
@@ -119,6 +124,7 @@ class Renderer:
     def draw(self, g, fps, prologue=None):
         if prologue is not None and not prologue.done:   # Fase 6: prólogo en lugar del juego
             self.prologue_view.draw(self, prologue, self.clock())
+            self._present()
             return
         now = self.clock()
         dt = 0. if self._last is None else min(.1, max(0., now - self._last))
@@ -137,6 +143,23 @@ class Renderer:
             self.fx_view.particles(screen, self.fx.particles)
         self.fx_view.flash(screen, self.fx.screen.flash_alpha())
         self.fx_view.flash(screen, self.fx.screen.white_alpha(), white=True)
+        self._present()
+
+    def set_window(self, window):
+        """Nueva superficie de ventana (p. ej. tras F11)."""
+        self.window = window
+        self._dest = None
+
+    def _present(self):
+        """Copia el lienzo lógico a la ventana; si su tamaño difiere, escala con franjas negras."""
+        size = self.window.get_size()
+        if size == (W, H):
+            self.window.blit(self.frame, (0, 0))
+            return
+        if self._dest is None:
+            self.window.fill((0, 0, 0))
+            self._dest = self.window.subsurface(display.letterbox(*size, W, H))
+        pg.transform.smoothscale(self.frame, self._dest.get_size(), self._dest)
 
     def _draw_frame(self, g, fps):
         self.s.blit(self.backgrounds[g.level], (0,0))
@@ -147,7 +170,8 @@ class Renderer:
             self.spirit.draw_world(self.s, g)
 
         # Dibujar Sello (Si no es nivel de jefe final puro)
-        if g.level < 3:
+        # En el menú el clip de intro sustituye al sello; sin fotogramas, el sello queda de respaldo
+        if g.level < 3 and not (g.state == 'menu' and self.intro.has_frames()):
             c = (245,210,110) if g.gate else COLORS[g.level]
             self.glow(tx,ty,65,c)
             pg.draw.polygon(self.s,c,transform([(0,-30),(23,0),(0,30),(-23,0)],tx,ty,g.stage_time))
@@ -309,6 +333,7 @@ class Renderer:
                 for i, line in enumerate(lines):
                     self.text(line, 480, 230 + i*36, 20, center=True)
                 self.text('ENTER · COMENZAR', 480, 470, 25, (245,193,90), True)
+                self.intro.draw(self.s, self.clock())
             else:
                 # Fase 6: causa, sellos, puntuación y tiempo (mm:ss); ENTER parpadea
                 endscreen.draw(self, g, self.clock())

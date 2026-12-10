@@ -6,16 +6,24 @@ except ImportError:
     sys.exit('Instala Pygame: python -m pip install -r requirements.txt')
 from sankai.model import Game,W,H
 from sankai.render import Renderer
+from sankai.ui import display
+from sankai.audio.sfx import Sfx
+from sankai.ui.intro_audio import IntroAudio
 
 def main():
-    pg.init(); screen=pg.display.set_mode((W,H));pg.display.set_caption('SANKAI | El despertar de los Apus');clock=pg.time.Clock();g=Game();g.state='menu';r=Renderer(screen);acc=0;pending=[];running=True;started=None
+    pg.mixer.pre_init(22050,-16,1,256); pg.init(); sfx=Sfx(); size=display.window_size(display.start_scale(*pg.display.get_desktop_sizes()[0],W,H),W,H); full=False
+    screen=pg.display.set_mode(size);pg.display.set_caption('SANKAI | El despertar de los Apus');clock=pg.time.Clock();g=Game();g.state='menu';r=Renderer(screen);acc=0;pending=[];running=True;started=None;intro=IntroAudio();intro.start()
     while running:
         dt=min(clock.tick(60)/1000,.1)
         for e in pg.event.get():
             if e.type==pg.QUIT:running=False
             if e.type==pg.KEYDOWN:
+                if e.key in (pg.K_RETURN,pg.K_SPACE) and intro.active:intro.stop()
                 if e.key==pg.K_ESCAPE:running=False
                 elif e.key==pg.K_F1:g.debug=not g.debug
+                elif e.key==pg.K_m:intro.set_muted(sfx.toggle_mute())
+                elif e.key==pg.K_F11:
+                    full=not full; screen=pg.display.set_mode((0,0),pg.FULLSCREEN) if full else pg.display.set_mode(size); r.set_window(screen)
                 elif e.key==pg.K_RETURN and g.state!='play':g.reset();acc=0;pending=[];started=time.monotonic()
                 elif g.state=='play':
                     mapping={pg.K_q:0,pg.K_e:1,pg.K_r:2,pg.K_f:3,pg.K_SPACE:'dash'}
@@ -26,6 +34,7 @@ def main():
             actions=pending[:];pending.clear()
             if keys[pg.K_j]:actions.append(4)
             g.update(1/60,move,actions);acc-=1/60
+        sfx.observe(g)
         if g.state=='play' and started is not None:
             g.elapsed=max(g.elapsed,time.monotonic()-started)
             if g.elapsed>=270:g.state='lose'
