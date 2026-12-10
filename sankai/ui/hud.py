@@ -23,6 +23,12 @@ GUIDE_COLOR = (245, 210, 110)
 _fonts = {}
 
 
+def reset_fonts():
+    """Vacía la caché de fuentes. Tras pg.quit() + pg.init() las Font viejas quedan
+    inválidas y renderizarlas provoca un access violation; Renderer llama a esto al crearse."""
+    _fonts.clear()
+
+
 def _font(size):
     if size not in _fonts:
         _fonts[size] = pg.font.SysFont('dejavusans', size, bold=True)

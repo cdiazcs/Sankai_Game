@@ -50,13 +50,15 @@ class ParticleSystem:
             del self.items[:len(self.items) - self.limit]
 
     def burst(self, x, y, color, count, speed=(60., 180.), life=(.25, .5), size=(2., 4.),
-              angle=0., spread=tau, gravity=0., drag=0.):
+              angle=0., spread=tau, gravity=0., drag=0., ring=0.):
+        """ring > 0: las partículas nacen sobre un círculo de ese radio, hacia afuera."""
         r = self.rng
         for _ in range(count):
             a = angle + (r.random() - .5) * spread
             v = r.uniform(*speed)
             lf = r.uniform(*life)
-            self.add(Particle(x, y, cos(a) * v, sin(a) * v, lf, lf, color,
+            ca, sa = cos(a), sin(a)
+            self.add(Particle(x + ca * ring, y + sa * ring, ca * v, sa * v, lf, lf, color,
                               r.uniform(*size), gravity, drag))
 
     def update(self, dt):

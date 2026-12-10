@@ -100,6 +100,8 @@ class FXView:
         self.layer = pg.Surface(size, pg.SRCALPHA)
         self.red = pg.Surface(size)
         self.red.fill((200, 20, 30))
+        self.white = pg.Surface(size)
+        self.white.fill(palette.SPIRIT_WHITE)
 
     def particles(self, surface, system):
         if not len(system):
@@ -109,8 +111,9 @@ class FXView:
             pg.draw.circle(self.layer, (*p.color, p.alpha), (int(p.x), int(p.y)), max(1, int(p.size)))
         surface.blit(self.layer, (0, 0))
 
-    def flash(self, surface, alpha):
+    def flash(self, surface, alpha, white=False):
         if alpha <= 0:
             return
-        self.red.set_alpha(alpha)
-        surface.blit(self.red, (0, 0))
+        layer = self.white if white else self.red
+        layer.set_alpha(alpha)
+        surface.blit(layer, (0, 0))
