@@ -27,7 +27,7 @@ El proyecto está orientado a la frase "Tres personas hacen un tigre".
 
 ## Integrantes y responsabilidades
 
-### Integrante 1 - Cristian Díaz
+### Integrante 1 - Enoc Rosales
 
 Rama: `feature/gameplay`
 
@@ -50,7 +50,7 @@ Archivos principales:
 - `sankai/geometry.py`
 - `tests/`
 
-### Integrante 2
+### Integrante 2 Cristian Diaz
 
 Rama: `feature/graphics`
 
