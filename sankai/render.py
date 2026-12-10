@@ -1,14 +1,24 @@
-import math, random
+import math, random, time
 import pygame as pg
 from .model import W, H, COLORS, NAMES, GOALS
 from .geometry import transform, bezier
+from .ui import hud
+from .graphics import palette, sprites, anim
+from .graphics.fx import FX
 
 class Renderer:
     def __init__(self, screen):
         self.s = screen
         self.fonts = {}
         self.backgrounds = [self.make_background(i) for i in range(4)]
-        
+        # Fase 2: canvas interno (temblor), efectos y sprites cacheados
+        self.canvas = pg.Surface(screen.get_size())
+        self.fx = FX()
+        self.fx_view = sprites.FXView(screen.get_size())
+        self.sprites = sprites.PersonCache()
+        self.clock = time.perf_counter
+        self._last = None
+
     def text(self, text, x, y, size=20, color=(235,230,211), center=False):
         if size not in self.fonts:
             self.fonts[size] = pg.font.SysFont('dejavusans', size, bold=size>=24)
@@ -46,17 +56,15 @@ class Renderer:
             pg.draw.circle(layer, (*c, 13+6*(4-k)), (r+1,r+1), max(1,r*k//4))
         self.s.blit(layer, (int(x)-r-1, int(y)-r-1))
 
-    def person(self, x, y, c, ghost=False):
-        layer = pg.Surface((68,76), pg.SRCALPHA)
-        a = 115 if ghost else 255
-        pg.draw.ellipse(layer,(0,0,0,80),(12,54,44,13))
-        pg.draw.polygon(layer,(*c,a),[(34,21),(13,47),(23,61),(45,61),(55,47)])
-        pg.draw.polygon(layer,(240,194,92,a),[(20,45),(34,36),(48,45),(34,53)],3)
-        pg.draw.circle(layer,(207,154,111,a),(34,17),12)
-        pg.draw.arc(layer,(34,26,34,a),(22,3,24,26),0,math.pi,8)
-        pg.draw.rect(layer,(235,186,71,a),(22,14,24,4))
-        pg.draw.line(layer,(250,231,167,a),(48,36),(58,12),4)
-        self.s.blit(layer,(int(x)-34,int(y)-44))
+    def person(self, x, y, c, ghost=False, sx=1, sy=1, alpha=255):
+        img, qx, qy = self.sprites.get(c, ghost, sx, sy)
+        pos = sprites.person_topleft(x, y, qx, qy)
+        if alpha >= 255:
+            self.s.blit(img, pos)
+        else:
+            img.set_alpha(alpha)
+            self.s.blit(img, pos)
+            img.set_alpha(255)   # None quitaría la transparencia por píxel
 
     def draw_boss(self, b, t):
         # JEFE 1: ILLAPA (Nube de tormenta)
@@ -80,14 +88,14 @@ class Renderer:
             
         # JEFE 3: SOMBRA DEL OLVIDO (Tigre oscuro)
         elif b.level == 3:
-            c = (167,111,231) if b.phase == 1 else (255,50,50)
+            c = palette.SOMBRA if b.phase == 1 else palette.SOMBRA_RAGE
             self.glow(b.x, b.y, 110, c)
             a = math.sin(t*3)*.035
             scale = 1 + math.sin(t*3)*.04
             def poly(points, color):
                 pg.draw.polygon(self.s, color, transform(points, b.x, b.y, a, scale))
             
-            base_col = (69,44,100) if b.phase == 1 else (100,20,20)
+            base_col = palette.SOMBRA_BODY if b.phase == 1 else palette.SOMBRA_BODY_RAGE
             poly([(-65,-25),(-58,-77),(-25,-53),(25,-53),(58,-77),(65,-25),(59,30),(32,58),(0,70),(-32,58),(-59,30)], base_col)
             
             for sign in (-1,1):
@@ -98,6 +106,22 @@ class Renderer:
             poly([(-12,25),(12,25),(0,37)], (30,26,39))
 
     def draw(self, g, fps):
+        now = self.clock()
+        dt = 0. if self._last is None else min(.1, max(0., now - self._last))
+        self._last = now
+        self.fx.frame(g, dt)   # solo lee g
+        screen, self.s = self.s, self.canvas
+        try:
+            self._draw_frame(g, fps)
+        finally:
+            self.s = screen
+        ox, oy = self.fx.screen.offset
+        if ox or oy:
+            screen.fill(palette.OUTLINE)
+        screen.blit(self.canvas, (ox, oy))
+        self.fx_view.flash(screen, self.fx.screen.flash_alpha())
+
+    def _draw_frame(self, g, fps):
         self.s.blit(self.backgrounds[g.level], (0,0))
         tx, ty = g.target
         
@@ -160,11 +184,15 @@ class Renderer:
 
         # Eco de Killa
         ep = g.echo_position()
-        if ep: self.person(*ep, COLORS[2], True)
+        if ep: self.person(*ep, palette.KILLA, True)
 
-        # Jugador
+        # Jugador (Fase 3: rastro de dash y pose según estado; solo lee g)
+        if g.player_state == 'dash':
+            for (hx, hy), a in anim.dash_trail(g.history):
+                self.person(hx, hy, palette.SAYRI, alpha=a)
+        sx, sy, dx, dy = anim.pose(g.player_state, g.stage_time, g.cool[4], g.facing, g.history)
         if g.inv <= 0 or int(g.inv * 12) % 2 == 0:
-            self.person(g.x, g.y, (185,59,55))
+            self.person(g.x + dx, g.y + dy, palette.SAYRI, sx=sx, sy=sy)
         
         if g.guard > 0:
             # Escudo de Illapa (Polígono en lugar de círculo)
@@ -173,6 +201,10 @@ class Renderer:
                 a = g.stage_time * 2 + i * math.pi / 3
                 points.append((g.x + math.cos(a) * 65, g.y + math.sin(a) * 65))
             pg.draw.polygon(self.s, COLORS[1], points, 3)
+
+        # Guía hacia la meta (Fase 1)
+        hud.draw_goal_pulse(self.s, g)
+        hud.draw_goal_arrow(self.s, g)
 
         # Efectos visuales (Habilidades)
         for e in g.effects:
@@ -197,6 +229,9 @@ class Renderer:
                         pts = [bezier((e.x,e.y), (e.x+math.cos(a+.6)*70, e.y+math.sin(a+.6)*70), (e.x+math.cos(a)*100, e.y+math.sin(a)*100), k/10) for k in range(11)]
                         pg.draw.lines(self.s, c, False, pts, 2)
 
+        # Partículas de impacto (Fase 2)
+        self.fx_view.particles(self.s, self.fx.particles)
+
         # --- HUD (Interfaz de usuario) ---
         pg.draw.rect(self.s, (18,20,29), (0,0,W,98))
         self.text('SANKAI  /  ' + NAMES[g.level], 20, 10, 26)
@@ -220,6 +255,9 @@ class Renderer:
         pg.draw.rect(self.s, (17,20,28), (0,H-37,W,37))
         self.text('WASD mover  |  J ataque  |  ESPACIO esquive  |  Q fuego  E reflejo  R eco  F retorno  |  F1 técnico', 12, H-29, 15)
 
+        # Barra de habilidades (Fase 1)
+        hud.draw_skill_bar(self.s, g)
+
         # HUD del Jefe Final
         if g.boss:
             self.text(f'JEFE: {g.boss.hp}/{g.boss.max_hp}', 480, 112, 18, center=True)
@@ -231,7 +269,7 @@ class Renderer:
             pg.draw.line(self.s, (80,255,155), (g.x,g.y), (g.x+g.facing[0]*70,g.y+g.facing[1]*70), 2)
             if len(g.history) > 1:
                 pg.draw.lines(self.s, (80,255,155), False, list(g.history), 1)
-            self.text(f'FPS {fps:.1f} | proyectiles {len(g.shots)} | partículas {len(g.effects)*14} | paso 1/60', 20, 100, 15, (120,255,170))
+            self.text(f'FPS {fps:.1f} | proyectiles {len(g.shots)} | partículas {len(self.fx.particles)} | paso 1/60', 20, 100, 15, (120,255,170))
 
         # Pantallas de Menú / Victoria / Derrota
         if g.state != 'play':
