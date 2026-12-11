@@ -3,7 +3,7 @@ import pygame as pg
 from .model import W, H, COLORS, NAMES, GOALS
 from .geometry import transform, bezier
 from .ui import hud
-from .graphics import palette, sprites, anim
+from .graphics import palette, sprites, anim, pixel_view
 from .graphics.fx import FX
 from .graphics.spirit_view import SpiritView
 from .graphics.spirit import mix
@@ -18,6 +18,7 @@ class Renderer:
         self.window = screen
         self.s = self.frame = pg.Surface((W, H))   # lienzo lógico: el juego siempre dibuja a W×H
         self._dest = None                           # zona escalada de la ventana (se recalcula al cambiarla)
+        self._big = None                            # lienzo x2 intermedio para el escalado (se crea al primer uso)
         self.fonts = {}
         hud.reset_fonts()   # Fase 7: las fuentes cacheadas de una sesión anterior de pygame no son válidas
         self.backgrounds = [self.make_background(i) for i in range(4)]
@@ -26,6 +27,8 @@ class Renderer:
         self.fx = FX()
         self.fx_view = sprites.FXView((W, H))
         self.sprites = sprites.PersonCache()
+        # Pixel art (si faltan los sprites, se usa el dibujo anterior)
+        self.pixel = pixel_view.PixelView() if pixel_view.available() else None
         self.spirit = SpiritView((W, H))
         self.boss_view = BossView((W, H))
         self.prologue_view = PrologueView((W, H))
@@ -80,6 +83,12 @@ class Renderer:
             img.set_alpha(255)   # None quitaría la transparencia por píxel
 
     def draw_boss(self, b, t):
+        if self.pixel is not None:   # jefes en pixel art: Illapa y Nina x3, la Sombra x4
+            k = self.fx.boss_mix(b) if b.level == 3 else 0.
+            glow = {1: COLORS[1], 2: COLORS[0]}.get(b.level) or mix(palette.SOMBRA, palette.SOMBRA_RAGE, k)
+            self.glow(b.x, b.y, 80 if b.level < 3 else 110, glow)
+            self.pixel.draw_boss(self.s, b, t, k)
+            return
         # JEFE 1: ILLAPA (Nube de tormenta)
         if b.level == 1:
             self.glow(b.x, b.y, 80, COLORS[1])
@@ -161,7 +170,15 @@ class Renderer:
         if self._dest is None:
             self.window.fill((0, 0, 0))
             self._dest = self.window.subsurface(display.letterbox(*size, W, H))
-        pg.transform.smoothscale(self.frame, self._dest.get_size(), self._dest)
+        dw, dh = self._dest.get_size()
+        if dw >= 2 * W or dh >= 2 * H:   # ventana enorme: basta el vecino más cercano
+            pg.transform.scale(self.frame, (dw, dh), self._dest)
+            return
+        # Pixel art nítido sin deformar: x2 entero por vecino más cercano y luego reducción suave
+        if self._big is None:
+            self._big = pg.Surface((2 * W, 2 * H))
+        pg.transform.scale(self.frame, self._big.get_size(), self._big)
+        pg.transform.smoothscale(self._big, (dw, dh), self._dest)
 
     def _draw_frame(self, g, fps):
         self.s.blit(self.backgrounds[g.level], (0,0))
@@ -226,15 +243,19 @@ class Renderer:
 
         # Eco de Killa
         ep = g.echo_position()
-        if ep: self.person(*ep, palette.KILLA, True)
+        if ep and self.pixel is not None: self.pixel.draw_echo(self.s, *ep, g.stage_time)
+        elif ep: self.person(*ep, palette.KILLA, True)
 
         # Jugador (Fase 3: rastro de dash y pose según estado; solo lee g)
-        if g.player_state == 'dash':
+        if self.pixel is not None:
+            self.pixel.draw_sayri(self.s, g)
+        elif g.player_state == 'dash':
             for (hx, hy), a in anim.dash_trail(g.history):
                 self.person(hx, hy, palette.SAYRI, alpha=a)
-        sx, sy, dx, dy = anim.pose(g.player_state, g.stage_time, g.cool[4], g.facing, g.history)
-        if g.inv <= 0 or int(g.inv * 12) % 2 == 0:
-            self.person(g.x + dx, g.y + dy, palette.SAYRI, sx=sx, sy=sy)
+        if self.pixel is None:
+            sx, sy, dx, dy = anim.pose(g.player_state, g.stage_time, g.cool[4], g.facing, g.history)
+            if g.inv <= 0 or int(g.inv * 12) % 2 == 0:
+                self.person(g.x + dx, g.y + dy, palette.SAYRI, sx=sx, sy=sy)
         
         if g.guard > 0:
             # Escudo de Illapa (Polígono en lugar de círculo)
@@ -279,19 +300,20 @@ class Renderer:
         pg.draw.rect(self.s, (18,20,29), (0,0,W,98))
         self.text('SANKAI  /  ' + NAMES[g.level], 20, 10, 26)
         self.text(f'{int(g.remaining)//60:02d}:{int(g.remaining)%60:02d}', 860, 12, 30, (245,196,89))
-        self.text(GOALS[g.level], 20, 48, 17)
+        self.text(GOALS[g.level], 66, 48, 17)
+        hud.draw_portrait(self.s)   # retrato de Sayri en la columna izquierda
         
         # Barras de Vida y Energía (Estilo Chacana)
-        self.text('VIDA', 20, 75, 16)
+        self.text('VIDA', 66, 75, 16)
         for i in range(g.max_hp):
             color = (185, 59, 55) if i < g.hp else (50, 50, 50)
-            pg.draw.rect(self.s, color, (70 + i*25, 78, 20, 12), border_radius=2)
+            pg.draw.rect(self.s, color, (116 + i*25, 78, 20, 12), border_radius=2)
             
-        self.text('ENERGIA', 220, 75, 16)
-        pg.draw.rect(self.s, (30, 30, 30), (290, 78, 150, 12), border_radius=2)
-        pg.draw.rect(self.s, (84, 194, 255), (290, 78, int(150 * g.energy / 100), 12), border_radius=2)
+        self.text('ENERGIA', 266, 75, 16)
+        pg.draw.rect(self.s, (30, 30, 30), (336, 78, 150, 12), border_radius=2)
+        pg.draw.rect(self.s, (84, 194, 255), (336, 78, int(150 * g.energy / 100), 12), border_radius=2)
 
-        self.text(f'SELLOS {g.seals}/3', 470, 75, 16)
+        hud.draw_seals(self.s, g.seals)   # tres iconos (Nina, Illapa, Killa) y "n/3" debajo
         self.text(f'PUNTOS {g.score}', 790, 75, 16)
 
         # Barra inferior de controles
@@ -304,7 +326,10 @@ class Renderer:
 
         # HUD del Jefe Final
         if g.boss:
-            self.text(f'{boss_title(g.level)}: {max(0, g.boss.hp)}/{g.boss.max_hp}', 480, 112, 18, center=True)
+            label = f'{boss_title(g.level)}: {max(0, g.boss.hp)}/{g.boss.max_hp}'
+            self.text(label, 480, 112, 18, center=True)
+            lr = pg.Rect((0, 0), self.fonts[18].size(label)); lr.center = (480, 112)
+            hud.draw_boss_badge(self.s, g.level, lr, hud.badge_flash(self.fx.phase_t))
             pg.draw.rect(self.s, (50, 20, 20), (380, 125, 200, 10))
             pg.draw.rect(self.s, (200, 50, 50), (380, 125, int(200 * g.boss.hp / g.boss.max_hp), 10))
             

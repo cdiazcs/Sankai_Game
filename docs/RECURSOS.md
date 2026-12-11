@@ -16,6 +16,23 @@ El único recurso externo es la **intro** (video y audio, ver abajo). No hay fue
   - Lleva `-ar 44100` porque a 192 kHz, la frecuencia que deja `loudnorm`, pygame no lo reproduce.
   - Lleva `atrim` y `apad` porque con solo `-t 10` se decodifica como 9.969 s y el video se desfasaría unos 31 ms en cada vuelta.
 
+### Avatares
+
+- **Archivos:** `assets/avatars/svg/sayri.svg`, `nina.svg`, `illapa.svg`, `killa.svg` y `sombra.svg`, más los PNG derivados de ellos en `assets/avatars/`.
+- **Los SVG son originales, creados para este proyecto.** Se escribieron a mano como formas vectoriales (sin imágenes incrustadas, sin texto ni fuentes). No se calcó ningún fotograma de `intro.mp4`, ni el diseño de los personajes del anime *Apukunapa Kutimuynin*: peinados, vestuario y rasgos no se toman de él.
+- **De dónde sale cada cosa:**
+  - **El papel de cada personaje** viene de `docs/CONCEPTO_ORIGINAL.md` y `docs/PLAN.md`: Sayri, el joven chasqui; Nina, el fuego; Illapa, el rayo y el trueno; Killa, la Luna; la Sombra del Olvido, una entidad original.
+  - **La paleta general** viene del mismo documento de concepto ("tonos dorados, rojos, azules, violetas"). Los valores exactos están en `assets/avatars/svg/ESTILO.txt` y son los de `sankai/graphics/palette.py`: dorado `#F5C15A`, rojo `#B93B37`, naranja de Nina `#F77036`, azul de rayo `#54C2FF`, violeta claro `#BB8FFF`, violeta `#A76FE7` y negro violeta `#1E1A27`. Solo la plata `#D8E0EE` se añadió en esta fase, porque no existe en la paleta.
+  - **Los atributos de cada personaje** son decisiones de diseño de esta fase, no aparecen en los documentos: el morral y la banda roja de Sayri, la corona de fuego de Nina, el rayo de Illapa, la luna creciente de Killa y la silueta con ojos rojos de la Sombra.
+- **Herramienta de conversión:** `tools/rasterize_avatars.py` (fuera del juego). Los PNG no se versionan hasta confirmar esta procedencia.
+
+### Sprites de pixel art
+
+- **Archivos:** `sankai/graphics/pixel_sprites.py` (Sayri, Nina, Illapa, Killa y la Sombra del Olvido) y `sankai/graphics/pixel_view.py` (cómo se dibujan en el mundo).
+- **Son originales, creados a mano en código para este proyecto**: cada sprite es una cuadrícula de texto en la que cada carácter es un color de `sankai/graphics/palette.py`. No hay archivos de imagen ni fuentes externas, y no se calcó ningún fotograma de `intro.mp4` ni el diseño de los personajes del anime.
+- **Los atributos** son los mismos que los de los avatares (morral y banda roja, corona de fuego, rayo, luna creciente, silueta con ojos rojos).
+- **Colores añadidos a la paleta** para el pixel art: piel y su sombra, pelo, marrón y marrón oscuro, plata y su sombra, dorado oscuro, rojo oscuro de Sayri y azul oscuro de Illapa.
+
 ### Gráficos
 
 Todo se dibuja por código con `pygame.draw` y `pygame.transform`. Son primitivas creadas por el equipo, no imágenes:
@@ -23,8 +40,8 @@ Todo se dibuja por código con `pygame.draw` y `pygame.transform`. Son primitiva
 | Elemento | Dónde se genera |
 |---|---|
 | Fondos de los cuatro niveles (patrón de andenería, sello central) | `sankai/render.py`, `Renderer.make_background` (aleatoriedad con semilla fija `random.Random(75 + nivel)`) |
-| Sayri, eco de Killa y voces del prólogo, con contorno | `sankai/graphics/sprites.py`, `build_person` |
-| Jefes (nube de Illapa, fuego de Nina, la Sombra del Olvido) | `sankai/render.py`, `Renderer.draw_boss` |
+| Sayri, eco de Killa y jefes en pixel art | `sankai/graphics/pixel_sprites.py` (cuadrículas de texto) y `pixel_view.py` |
+| Voces del prólogo y respaldo si faltan los sprites de pixel art | `sankai/graphics/sprites.py`, `build_person`; `sankai/render.py`, `Renderer.draw_boss` |
 | Enemigos, proyectiles y efectos de habilidades | `sankai/render.py`, `Renderer._draw_frame` |
 | Partículas, destellos y temblor | `sankai/graphics/particles.py`, `fx.py`, `sprites.py` |
 | HUD: barra de habilidades, flecha guía y pulso | `sankai/ui/hud.py`, `sankai/ui/guide.py` |

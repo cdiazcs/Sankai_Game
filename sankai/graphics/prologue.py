@@ -18,9 +18,9 @@ class Panel:
 
 
 PANELS = (
-    Panel('NINA', 'En la plaza dicen que hay un tigre.'),
+    Panel('NINA', 'En la plaza dicen que hay un Supay.'),
     Panel('ILLAPA', 'Yo también lo oí. Es una sombra enorme.'),
-    Panel('KILLA', 'Si tres lo dicen... el tigre ya es real.'),
+    Panel('KILLA', 'Si tres lo dicen... el Supay ya es real.'),
 )
 
 

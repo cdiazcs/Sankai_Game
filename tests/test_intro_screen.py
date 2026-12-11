@@ -139,20 +139,37 @@ class TestIntroScreen(unittest.TestCase):
         self.assertIn('music False', out.stdout)
 
 
-class TestFlowInMain(unittest.TestCase):
-    """main.main() real con teclas inyectadas: intro --Enter--> menú --Enter--> partida."""
+def key(k):
+    return [pg.event.Event(pg.KEYDOWN, key=k, mod=0, unicode='', scancode=0)]
 
-    def run_main(self, keys, max_calls=40):
+
+ENTER = key(pg.K_RETURN)
+ESC = key(pg.K_ESCAPE)
+PROLOGUE = [ENTER] * 6 + [[]] * 30      # completar y pasar 3 paneles + fundido de 0.3 s
+
+
+class TestFlowInMain(unittest.TestCase):
+    """main.main() real: intro --Enter--> menú --Enter--> prólogo --(fin)--> partida."""
+
+    def run_main(self, items, max_calls=120):
+        """items: listas de eventos, o funciones f(g) que tocan la partida y devuelven eventos.
+        log[k + 2] es el estado tras procesar items[k]: (intro.done, prólogo, g.state, resets)."""
         from unittest import mock
         import main
         from sankai.model import Game
+        from sankai.graphics.prologue import Prologue
 
-        screens, resets, log = [], [], []
+        screens, resets, log, prologues = [], [], [], []
 
         class Screen(IntroScreen):
             def __init__(self):
                 super().__init__()
                 screens.append(self)
+
+        class TrackedPrologue(Prologue):
+            def __init__(self, *a, **k):
+                super().__init__(*a, **k)
+                prologues.append(self)
 
         class CountingGame(Game):
             def __init__(self):
@@ -172,44 +189,66 @@ class TestFlowInMain(unittest.TestCase):
                 super().__init__()
                 games.append(self)
 
-        key = lambda k: pg.event.Event(pg.KEYDOWN, key=k, mod=0, unicode='', scancode=0)
-        script = [[]] + [[key(k)] for k in keys] + [[]]
+        script = [[]] + list(items)
+        quit_at_end = not items or items[-1] != ESC
         calls = [0]
+
+        def status():
+            p = None if not prologues else ('done' if prologues[-1].done else 'on')
+            return (screens[-1].done, p, games[-1].state, len(resets))
 
         def fake_get(*a, **k):
             calls[0] += 1
             if calls[0] > max_calls:
                 raise AssertionError('main.main() no terminó')
             if screens and games:
-                log.append((screens[-1].done, games[-1].state, len(resets)))
+                log.append(status())
             if script:
-                return script.pop(0)
-            return [pg.event.Event(pg.QUIT)] if keys and keys[-1] != pg.K_ESCAPE else []
+                item = script.pop(0)
+                return item(games[-1]) if callable(item) else item
+            return [pg.event.Event(pg.QUIT)] if quit_at_end else []
 
         with mock.patch.object(main, 'IntroScreen', Screen), mock.patch.object(main, 'Game', Tracked), \
-                mock.patch('pygame.event.get', fake_get):
+                mock.patch.object(main, 'Prologue', TrackedPrologue), mock.patch('pygame.event.get', fake_get):
             main.main()
-        return screens[-1], log, calls[0]
+        return screens[-1], log, calls[0], prologues
 
-    def test_enter_goes_intro_menu_game(self):
-        intro, log, _ = self.run_main([pg.K_RETURN, pg.K_RETURN])
-        self.assertEqual(log[0], (False, 'menu', 0))       # arranca en la intro
-        self.assertEqual(log[1], (False, 'menu', 0))
-        self.assertEqual(log[2], (True, 'menu', 0))        # 1.er Enter: menú, sin partida
-        self.assertEqual(log[3], (True, 'play', 1))        # 2.º Enter: partida, una sola vez
-        self.assertEqual(log[-1][2], 1)
-        self.assertFalse(intro.music)                      # el audio de la intro se cortó
+    def test_enter_goes_intro_menu_prologue_game(self):
+        intro, log, _, prologues = self.run_main([ENTER, ENTER] + PROLOGUE)
+        self.assertEqual(log[0], (False, None, 'menu', 0))        # arranca en la intro
+        self.assertEqual(log[2], (True, None, 'menu', 0))         # 1.er Enter: menú, sin partida
+        self.assertEqual(log[3], (True, 'on', 'menu', 0))         # 2.º Enter: prólogo, sin partida
+        self.assertEqual(log[3 + 6], (True, 'on', 'menu', 0))     # 6 Enter: fundido en curso
+        self.assertEqual(log[-1], (True, 'done', 'play', 1))      # al terminar: partida, una vez
+        self.assertEqual(len(prologues), 1)
+        self.assertEqual(prologues[0].index, 2)                   # pasó por los 3 paneles
+        self.assertFalse(intro.music)                             # el audio de la intro se cortó
 
     def test_esc_exits_from_intro(self):
-        intro, log, calls = self.run_main([pg.K_ESCAPE])
+        intro, log, calls, _ = self.run_main([ESC])
         self.assertFalse(intro.done)
         self.assertLess(calls, 10)
 
     def test_esc_exits_from_menu(self):
-        intro, log, calls = self.run_main([pg.K_RETURN, pg.K_ESCAPE])
+        intro, log, calls, _ = self.run_main([ENTER, ESC])
         self.assertTrue(intro.done)
-        self.assertEqual(log[-1][1], 'menu')
+        self.assertEqual(log[-1], (True, None, 'menu', 0))
         self.assertLess(calls, 10)
+
+    def test_esc_exits_during_prologue(self):
+        intro, log, calls, prologues = self.run_main([ENTER, ENTER, ENTER, ESC])
+        self.assertEqual(log[-1], (True, 'on', 'menu', 0))
+        self.assertLess(calls, 10)
+
+    def test_retry_after_lose_skips_prologue(self):
+        def lose(g):
+            g.state = 'lose'
+            return []
+        intro, log, _, prologues = self.run_main([ENTER, ENTER] + PROLOGUE + [lose, ENTER, []])
+        # log[-1] es la llamada que entrega el QUIT; antes: tras [], tras Enter y tras lose
+        self.assertEqual(log[-3][2:], ('lose', 1))
+        self.assertEqual(log[-2][2:], ('play', 2))                # Enter reinicia directamente
+        self.assertEqual(len(prologues), 1)                       # sin un segundo prólogo
 
 
 if __name__ == '__main__':

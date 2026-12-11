@@ -82,27 +82,43 @@ def state_of(g):
             tuple(g.cool), g.domain, g.player_state, len(g.shots), g.debug)
 
 
+def key(k):
+    return pg.event.Event(pg.KEYDOWN, key=k, mod=0, unicode='', scancode=0)
+
+
+def to_play():
+    """Eventos hasta la partida: Enter (intro → menú), Enter (menú → prólogo),
+    6 Enter (completar y pasar los 3 paneles) y ~30 cuadros para el fundido de 0.3 s."""
+    return [(None, [key(pg.K_RETURN)])] * 8 + [(None, [])] * 30
+
+
+def scripted_get(script, game_list, record):
+    """event.get falso: antes de entregar cada entrada con etiqueta, guarda record(g)."""
+    seen = {}
+
+    def fake_get(*a, **k):
+        if not script:
+            return [pg.event.Event(pg.QUIT)]
+        tag, events = script.pop(0)
+        if tag and game_list:
+            seen[tag] = record(game_list[-1])
+        return events
+    return fake_get, seen
+
+
 class TestF11(unittest.TestCase):
     def test_f11_does_not_change_game(self):
-        key = lambda k: pg.event.Event(pg.KEYDOWN, key=k, mod=0, unicode='', scancode=0)
-        # 1.er Enter: intro → menú; 2.º Enter: menú → partida
-        script = [[key(pg.K_RETURN)], [key(pg.K_RETURN)], [], [key(pg.K_F11)], [key(pg.K_F11)],
-                  [pg.event.Event(pg.QUIT)]]
-        states, sizes = [], []
-
-        def fake_get(*a, **k):
-            if FrozenGame.made and FrozenGame.made[-1].state == 'play':
-                states.append(state_of(FrozenGame.made[-1]))
-                sizes.append(pg.display.get_surface().get_size())
-            return script.pop(0) if script else [pg.event.Event(pg.QUIT)]
-
+        script = to_play() + [('antes', [key(pg.K_F11)]), ('completa', [key(pg.K_F11)]),
+                              ('despues', [pg.event.Event(pg.QUIT)])]
+        record = lambda g: (state_of(g), pg.display.get_surface().get_size())
         FrozenGame.made.clear()
+        fake_get, seen = scripted_get(script, FrozenGame.made, record)
         with mock.patch.object(main, 'Game', FrozenGame), mock.patch('pygame.event.get', fake_get):
             main.main()
-        self.assertEqual(len(states), 4)            # antes, entre y después de los dos F11
+        states = [seen[t][0] for t in ('antes', 'completa', 'despues')]
         self.assertTrue(all(s == states[0] for s in states), states)
         self.assertEqual(states[0][0], 'play')
-        self.assertNotEqual(sizes[2], sizes[1])     # F11 sí cambió la ventana
+        self.assertNotEqual(seen['completa'][1], seen['antes'][1])     # F11 sí cambió la ventana
         # El tamaño al volver no se comprueba: con el driver dummy el primer set_mode
         # tras FULLSCREEN conserva el tamaño completo (en Windows real sí vuelve).
 
@@ -128,15 +144,10 @@ class TestSoundKeys(unittest.TestCase):
                 self.heard += ev
                 return ev
 
-        key = lambda k: pg.event.Event(pg.KEYDOWN, key=k, mod=0, unicode='', scancode=0)
-        script = [[key(pg.K_RETURN)], [key(pg.K_RETURN)], [key(pg.K_m)], [key(pg.K_m)], [key(pg.K_q)], [],
-                  [pg.event.Event(pg.QUIT)]]
-        states = []
-
-        def fake_get(*a, **k):
-            if FrozenGame.made and FrozenGame.made[-1].state == 'play':
-                states.append(state_of(FrozenGame.made[-1]))
-            return script.pop(0) if script else [pg.event.Event(pg.QUIT)]
+        script = to_play() + [('m1', [key(pg.K_m)]), ('m2', [key(pg.K_m)]), ('q', [key(pg.K_q)]),
+                              (None, []), (None, [pg.event.Event(pg.QUIT)])]
+        FrozenGame.made.clear()
+        fake_get, seen = scripted_get(script, FrozenGame.made, state_of)
 
         class StillGame(FrozenGame):
             """Solo procesa acciones (para que Q lance a Nina); sin tiempo ni enemigos."""
@@ -145,15 +156,15 @@ class TestSoundKeys(unittest.TestCase):
                     if a in (0, 1, 2, 3):
                         self.cast(a)
 
-        FrozenGame.made.clear()
         RecSfx.made.clear()
         with mock.patch.object(main, 'Game', StillGame), mock.patch.object(main, 'Sfx', RecSfx), \
                 mock.patch('pygame.event.get', fake_get):
             main.main()
         s = RecSfx.made[-1]
         self.assertEqual(s.mutes, [True, False])            # M silencia y M vuelve a activar
-        self.assertEqual(states[0], states[1])              # M no cambia la partida
-        self.assertEqual(states[1], states[2])
+        self.assertEqual(seen['m1'][0], 'play')
+        self.assertEqual(seen['m1'], seen['m2'])            # M no cambia la partida
+        self.assertEqual(seen['m2'], seen['q'])
         self.assertIn('nina', s.heard)                      # el evento llega a observe()
 
 

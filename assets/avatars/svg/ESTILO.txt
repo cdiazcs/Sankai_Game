@@ -1,0 +1,34 @@
+GUIA DE ESTILO - AVATARES DE SANKAI
+
+Formato
+- SVG, viewBox 0 0 256 256, fondo transparente.
+- Sin imagenes incrustadas, sin texto y sin fuentes.
+- Retrato de busto: cabeza centrada (x=128), hombros en el borde inferior.
+
+Estilo anime
+- Contorno oscuro de 3 px (#1E1A27); detalles interiores de 2 px.
+- Sombreado por bloques: dos o tres tonos por zona, con la sombra en el lado derecho.
+- Ojos grandes y expresivos: iris con degradado vertical, pupila oscura y dos brillos blancos.
+- Degradados sencillos (lineales o radiales de dos o tres paradas).
+
+Paleta (la misma de sankai/graphics/palette.py)
+- Dorado            #F5C15A  (HUD_GOLD)
+- Rojo              #B93B37  (SAYRI)
+- Naranja de Nina   #F77036  (NINA)
+- Azul de rayo      #54C2FF  (ILLAPA)
+- Violeta claro     #BB8FFF  (KILLA)
+- Violeta           #A76FE7  (SOMBRA)
+- Rojo de ira       #FF3232  (SOMBRA_RAGE)
+- Negro violeta     #1E1A27  (OUTLINE)
+- Plata             #D8E0EE  (solo avatares; no existe en la paleta del juego)
+
+Atributo de cada personaje
+- Sayri: chasqui con morral y banda roja en la frente.
+- Nina: corona de fuego; tonos naranja y rojo.
+- Illapa: rayo; tonos azul y violeta.
+- Killa: luna creciente; tonos plata y violeta claro.
+- La Sombra del Olvido: silueta negro violeta con ojos rojos.
+
+Originalidad
+- No copiar peinados, vestuario ni rasgos de personajes del anime
+  Apukunapa Kutimuynin. No calcar fotogramas de intro.mp4.
