@@ -1,8 +1,9 @@
-from dataclasses import dataclass
-from math import hypot, cos, sin, pi, atan2, sqrt
+from dataclasses import dataclass, field
+from math import cos, sin, pi, atan2
 from collections import deque
 import random
-from .geometry import norm, reflect, clamp, lerp, distance, get_angle, bezier
+from .geometry import norm, reflect, clamp, lerp, distance, get_angle
+from . import difficulty as diff
 
 W, H = 960, 600
 LIMIT = 270
@@ -56,17 +57,19 @@ class Effect:
     life: float
     duration: float
     radius: float = 0
+    damage: bool = True     # False: solo visual (destello de impacto)
+    hits: set = field(default_factory=set)   # objetivos ya golpeados por esta onda
 
 class Game:
-    def __init__(self):
+    def __init__(self, difficulty=diff.DEFAULT):
+        self.difficulty = diff.check(difficulty)   # se conserva al reintentar
         self.state = 'menu'
         self.debug = False
         self.reset()
 
     def reset(self):
         self.elapsed = 0.
-        self.hp = 5
-        self.max_hp = 5
+        self.hp = self.max_hp = diff.player_hp(self.difficulty)
         self.level = 0
         self.seals = 0
         self.score = 0
@@ -102,12 +105,12 @@ class Game:
             self.enemies = [Enemy(600, 200, 3, 2.0, 1), Enemy(700, 400, 3, 2.0, 0)]
         elif level == 1: # Tormenta (Enemigos con ondas y Jefe 1)
             self.enemies = [Enemy(500, 150, 2, 0, 2), Enemy(600, 450, 2, 0, 2)] # Enemigos senoidales
-            self.boss = Boss(800, 300, 20, 20, 1)
+            hp = diff.boss_hp(self.difficulty, 1); self.boss = Boss(800, 300, hp, hp, 1)
         elif level == 2: # Retorno de Apus (Jefe 2 - Fuego)
             self.enemies = [Enemy(400, 200, 2, 0, 0), Enemy(400, 400, 2, 0, 0)]
-            self.boss = Boss(800, 300, 25, 25, 2)
+            hp = diff.boss_hp(self.difficulty, 2); self.boss = Boss(800, 300, hp, hp, 2)
         elif level == 3: # Jefe Final (Sombra)
-            self.boss = Boss(750, 300, 40, 40, 3)
+            hp = diff.boss_hp(self.difficulty, 3); self.boss = Boss(750, 300, hp, hp, 3)
 
     @property
     def boss_hp(self):
@@ -143,8 +146,8 @@ class Game:
                 self.hp = 0
                 self.state = 'lose'
 
-    def effect(self, kind, x=None, y=None, duration=.65, radius=0):
-        self.effects.append(Effect(self.x if x is None else x, self.y if y is None else y, kind, duration, duration, radius))
+    def effect(self, kind, x=None, y=None, duration=.65, radius=0, damage=True):
+        self.effects.append(Effect(self.x if x is None else x, self.y if y is None else y, kind, duration, duration, radius, damage))
 
     def cast(self, k):
         if self.state != 'play' or self.cool[k] > 0: return False
@@ -213,10 +216,10 @@ class Game:
         dx, dy = norm(*move)
         if dx or dy:
             self.facing = (dx, dy)
-            if self.dash <= 0 and self.player_state != "attack":
+            if self.dash <= 0 and (self.player_state != "attack" or self.cool[4] <= 0):
                 self.player_state = "run"
         else:
-            if self.dash <= 0 and self.player_state != "attack":
+            if self.dash <= 0 and (self.player_state != "attack" or self.cool[4] <= 0):
                 self.player_state = "idle"
 
         if 'dash' in actions and self.cool[5] <= 0:
@@ -241,13 +244,20 @@ class Game:
         for e in self.effects:
             if e.kind == 0:
                 e.radius += 300 * dt
-                for en in self.enemies:
-                    if distance((en.x, en.y), (e.x, e.y)) < e.radius and en.hp > 0:
+                if not e.damage: continue   # destello de impacto: no hace daño
+                for en in self.enemies:   # cada onda golpea una sola vez a cada objetivo
+                    if id(en) not in e.hits and distance((en.x, en.y), (e.x, e.y)) < e.radius and en.hp > 0:
+                        e.hits.add(id(en))
                         en.hp -= 1
                         en.stun_timer = 0.5
-                if self.boss and self.boss.hp > 0:
+                if self.boss and self.boss.hp > 0 and 'boss' not in e.hits:
                     if distance((self.boss.x, self.boss.y), (e.x, e.y)) < e.radius:
+                        e.hits.add('boss')
                         self.boss.hp -= 1
+                        if self.boss.hp <= 0:   # igual que con el disparo
+                            self.score += 1000
+                            self.finish_level()
+                            return
 
         # Eco de Killa
         ep = self.echo_position()
@@ -283,7 +293,7 @@ class Game:
                 
                 e.cooldown -= dt
                 if e.cooldown <= 0 and dist_to_player < 450:
-                    e.cooldown = 2.5
+                    e.cooldown = diff.shot_cooldown(self.difficulty, 2.5)
                     angle = get_angle((e.x, e.y), (self.x, self.y))
                     self.shots.append(Shot(e.x, e.y, cos(angle)*300, sin(angle)*300, False, 3.0, 6))
             elif e.type == 2: # Onda Senoidal (Se mueve en zigzag y dispara curvo)
@@ -293,7 +303,7 @@ class Game:
                 
                 e.cooldown -= dt
                 if e.cooldown <= 0:
-                    e.cooldown = 1.8
+                    e.cooldown = diff.shot_cooldown(self.difficulty, 1.8)
                     # Trayectoria de Bézier (Curva)
                     p0 = (e.x, e.y)
                     p1 = (e.x - 150, e.y + (random.random() - 0.5) * 300)
@@ -311,7 +321,7 @@ class Game:
             # JEFE 1: ILLAPA (Tormenta)
             if self.boss.level == 1:
                 if self.boss.attack_timer <= 0:
-                    self.boss.attack_timer = 1.5 if self.boss.phase == 1 else 1.0
+                    self.boss.attack_timer = diff.shot_cooldown(self.difficulty, 1.5 if self.boss.phase == 1 else 1.0)
                     if self.boss.phase == 1:
                         # Rayos cayendo del cielo (Lluvia vertical)
                         for i in range(4):
@@ -326,7 +336,7 @@ class Game:
             # JEFE 2: NINA (Fuego)
             elif self.boss.level == 2:
                 if self.boss.attack_timer <= 0:
-                    self.boss.attack_timer = 0.1 if self.boss.phase == 2 else 0.2
+                    self.boss.attack_timer = diff.shot_cooldown(self.difficulty, 0.1 if self.boss.phase == 2 else 0.2)
                     # Ataque en Espiral (Usando coordenadas polares)
                     self.boss.spiral_angle += 0.5
                     for arm in range(3 if self.boss.phase == 1 else 5): # Más brazos en fase 2
@@ -340,7 +350,7 @@ class Game:
                 self.boss.y = 300 + sin(self.stage_time * 2.0) * 150
                 
                 if self.boss.attack_timer <= 0:
-                    self.boss.attack_timer = 1.8 if self.boss.phase == 1 else 1.2
+                    self.boss.attack_timer = diff.shot_cooldown(self.difficulty, 1.8 if self.boss.phase == 1 else 1.2)
                     self.boss.attack_pattern = (self.boss.attack_pattern + 1) % 2
                     
                     if self.boss.attack_pattern == 0:
@@ -412,7 +422,7 @@ class Game:
                     if distance((s.x, s.y), (self.boss.x, self.boss.y)) < 50:
                         self.boss.hp -= 1
                         s.life = 0
-                        self.effect(0, s.x, s.y, duration=0.3)
+                        self.effect(0, s.x, s.y, duration=0.3, damage=False)
                         if self.boss.hp <= 0:
                             self.score += 1000
                             self.finish_level()

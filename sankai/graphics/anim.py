@@ -72,8 +72,7 @@ def is_moving(history):
 def pose(state, t, cool4, facing, history):
     """Devuelve (sx, sy, dx, dy) para dibujar a Sayri. Solo lee los valores recibidos.
 
-    Nota: el modelo deja player_state en "attack" hasta un dash o un golpe;
-    si el cooldown ya terminó se decide entre idle y run por el movimiento.
+    Si el estado es "attack" pero el cooldown ya terminó, se decide entre idle y run por el movimiento.
     """
     if state == 'attack' and cool4 > 0:
         a = attack_stretch(attack_progress(cool4))

@@ -10,6 +10,7 @@ PLAY_BOTTOM_MARGIN = 37  # franja inferior de controles (render.py)
 
 
 class SpiritView:
+    """Dibujo del Retorno de los Apus (técnica F): chacanas, tinte y distorsión por franjas."""
     def __init__(self, size):
         self.w, self.h = size
         self.tint = pg.Surface(size)
@@ -17,7 +18,6 @@ class SpiritView:
         self.top = PLAY_TOP
         self.bottom = self.h - PLAY_BOTTOM_MARGIN
         self.strips = spirit.strip_count(self.bottom - self.top)
-        self.last_strips = 0   # franjas usadas en el último cuadro (para el humo / F1)
 
     def draw_world(self, surface, g):
         """Tinte, círculo, onda y chacanas. Llamar solo si g.domain > 0."""
@@ -60,11 +60,9 @@ class SpiritView:
         screen.blit(canvas, offset)
         amp = spirit.distortion_amplitude(g.domain) if g.domain > 0 else 0.
         if amp < .5:
-            self.last_strips = 0
             return
         offs = spirit.strip_offsets(spirit.since(g.domain), self.strips, amp)
         sh = spirit.STRIP_HEIGHT
         for i, dx in enumerate(offs):
             y = self.top + i * sh
             screen.blit(canvas, (ox + round(dx), oy + y), (0, y, self.w, min(sh, self.bottom - y)))
-        self.last_strips = len(offs)

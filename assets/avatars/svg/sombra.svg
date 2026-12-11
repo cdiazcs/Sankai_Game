@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- La Sombra del Olvido. Original para SANKAI (ver docs/RECURSOS.md, sección Avatares). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3A2E54"/>
+      <stop offset="0.5" stop-color="#2A2240"/>
+      <stop offset="1" stop-color="#1E1A27"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FF3232" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#FF3232" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="eye" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFB0A0"/>
+      <stop offset="0.5" stop-color="#FF3232"/>
+      <stop offset="1" stop-color="#B91E1E"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Jirones sueltos a los lados -->
+  <g stroke="#1E1A27" stroke-width="3" stroke-linejoin="round" fill="url(#body)">
+    <path d="M34,150 C26,136 30,120 40,112 C40,124 46,132 52,138 C46,144 40,148 34,150 Z"/>
+    <path d="M222,140 C232,128 230,112 220,104 C220,116 214,124 208,130 C214,136 218,138 222,140 Z"/>
+    <path d="M58,96 C52,86 54,74 62,68 C62,78 66,84 72,88 Z"/>
+  </g>
+
+  <!-- Halo violeta: separa la silueta de fondos oscuros -->
+  <path d="M30,256 C32,206 56,176 84,164 C70,140 68,96 84,68 L76,36 L100,54 L104,16 L124,44 L136,10 L148,44 L166,20 L168,56 L186,42 C194,88 190,136 172,164 C200,176 224,206 226,256 Z" fill="none" stroke="#A76FE7" stroke-opacity="0.45" stroke-width="9" stroke-linejoin="round"/>
+
+  <g stroke="#1E1A27" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Silueta encapuchada con bordes en llamas -->
+    <path d="M30,256 C32,206 56,176 84,164 C70,140 68,96 84,68 L76,36 L100,54 L104,16 L124,44 L136,10 L148,44 L166,20 L168,56 L186,42 C194,88 190,136 172,164 C200,176 224,206 226,256 Z" fill="url(#body)"/>
+    <!-- Reflejo violeta en el borde (sombreado por bloques) -->
+    <path d="M86,72 C74,102 76,140 90,162 C82,136 82,100 94,76 Z" fill="#A76FE7" fill-opacity="0.55" stroke="none"/>
+    <path d="M60,200 C70,186 82,176 96,172 C80,188 72,204 68,224 Z" fill="#A76FE7" fill-opacity="0.4" stroke="none"/>
+    <!-- Hueco del rostro -->
+    <path d="M90,100 C92,74 108,60 128,60 C148,60 164,74 166,100 C166,128 150,150 128,156 C106,150 90,128 90,100 Z" fill="#120F1A"/>
+
+    <!-- Resplandor de los ojos -->
+    <circle cx="108" cy="112" r="22" fill="url(#glow)" stroke="none"/>
+    <circle cx="148" cy="112" r="22" fill="url(#glow)" stroke="none"/>
+    <!-- Ojos rojos en ranura -->
+    <path d="M94,106 L122,114 L98,120 C94,116 92,110 94,106 Z" fill="url(#eye)" stroke-width="2"/>
+    <path d="M162,106 L134,114 L158,120 C162,116 164,110 162,106 Z" fill="url(#eye)" stroke-width="2"/>
+    <circle cx="102" cy="111" r="1.8" fill="#FFFFFF" stroke="none"/>
+    <circle cx="154" cy="111" r="1.8" fill="#FFFFFF" stroke="none"/>
+    <!-- Grietas del olvido -->
+    <path d="M118,134 L124,140 L120,146 M138,134 L132,140 L136,146" fill="none" stroke="#A76FE7" stroke-width="2"/>
+  </g>
+</svg>

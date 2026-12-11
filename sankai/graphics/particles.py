@@ -12,6 +12,7 @@ MAX_PARTICLES = 200
 
 @dataclass
 class Particle:
+    """Una partícula: posición, velocidad, vida restante y aspecto."""
     x: float
     y: float
     vx: float
@@ -32,6 +33,7 @@ class Particle:
 
 
 class ParticleSystem:
+    """Partículas con tope de cantidad y aleatoriedad propia (no usa el random global)."""
     def __init__(self, limit=MAX_PARTICLES, seed=1234):
         self.limit = limit
         self.items = []
@@ -76,6 +78,3 @@ class ParticleSystem:
             p.y += p.vy * dt
             alive.append(p)
         self.items = alive
-
-    def clear(self):
-        self.items = []

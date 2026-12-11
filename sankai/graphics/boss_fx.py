@@ -36,6 +36,7 @@ def meteor_columns(shots, player_y):
 
 
 def boss_title(level):
+    """Nombre del jefe para el HUD ('JEFE' si el nivel no tiene uno propio)."""
     return BOSS_TITLE.get(level, 'JEFE')
 
 
@@ -51,7 +52,6 @@ class BossWatch:
         self.defeated = False
         self.hp = None
         self.last_hit = None   # (x, y) del jefe en el último golpe recibido
-        self.pos = None        # última posición conocida del jefe
 
     def observe(self, g):
         b = g.boss
@@ -65,10 +65,8 @@ class BossWatch:
             self.defeated = b.hp <= 0
             self.hp = b.hp
             self.last_hit = None
-            self.pos = (b.x, b.y)
             return []
         events = []
-        self.pos = (b.x, b.y)
         if b.hp < self.hp:
             self.last_hit = (b.x, b.y)
         self.hp = b.hp

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Illapa, dios del rayo y del trueno. Original para SANKAI (ver docs/RECURSOS.md, sección Avatares). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E8BE98"/>
+      <stop offset="1" stop-color="#D49E74"/>
+    </linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5A4FC8"/>
+      <stop offset="1" stop-color="#2A2560"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.4" stop-color="#A8E2FF"/>
+      <stop offset="1" stop-color="#54C2FF"/>
+    </linearGradient>
+    <linearGradient id="iris" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1B2A6E"/>
+      <stop offset="1" stop-color="#54C2FF"/>
+    </linearGradient>
+    <linearGradient id="coat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4A3F9E"/>
+      <stop offset="1" stop-color="#2C2666"/>
+    </linearGradient>
+  </defs>
+
+  <g stroke="#1E1A27" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Rayo detrás del hombro -->
+    <path d="M212,96 L176,160 L198,160 L164,232 L230,146 L206,146 L232,96 Z" fill="url(#bolt)"/>
+
+    <!-- Pelo de punta (detrás) -->
+    <path d="M78,116 L56,78 L84,84 L72,44 L104,62 L106,22 L128,52 L150,20 L154,62 L186,42 L174,84 L202,78 L178,116 Z" fill="url(#hair)"/>
+
+    <!-- Abrigo de cuello alto -->
+    <path d="M32,256 C36,208 72,184 128,182 C184,184 220,208 224,256 Z" fill="url(#coat)"/>
+    <path d="M174,190 C204,204 220,228 222,256 L192,256 C190,230 184,208 174,190 Z" fill="#231F52" stroke="none"/>
+    <path d="M96,178 L112,214 L128,196 L144,214 L160,178 C150,170 106,170 96,178 Z" fill="#3B3384"/>
+    <!-- Ribete azul en zigzag -->
+    <path d="M48,236 L64,226 L80,236 L96,226 L112,236 L128,226 L144,236 L160,226 L176,236 L192,226 L208,236" fill="none" stroke="#54C2FF" stroke-width="3"/>
+    <!-- Cuello -->
+    <path d="M114,150 L114,184 C122,192 134,192 142,184 L142,150 Z" fill="url(#skin)"/>
+    <path d="M114,160 C122,170 134,170 142,160 L142,174 C134,180 122,180 114,174 Z" fill="#B98560" stroke="none"/>
+
+    <!-- Cara -->
+    <path d="M86,100 C86,64 104,48 128,48 C152,48 170,64 170,100 C170,128 154,150 128,158 C102,150 86,128 86,100 Z" fill="url(#skin)"/>
+    <path d="M152,64 C164,78 168,98 166,116 C162,136 150,150 128,158 C146,144 156,126 158,108 C160,88 158,74 152,64 Z" fill="#C48C64" stroke="none"/>
+
+    <!-- Flequillo en mechones afilados -->
+    <path d="M82,104 C80,62 102,44 128,44 C154,44 176,62 174,104 L164,90 L166,108 L152,86 L148,102 L138,80 L128,98 L118,80 L110,100 L104,84 L94,104 L92,90 Z" fill="url(#hair)"/>
+    <!-- Mechón azul de rayo -->
+    <path d="M118,48 L130,62 L122,66 L136,84 L120,70 L126,66 Z" fill="#54C2FF" stroke-width="2"/>
+
+    <!-- Cejas intensas -->
+    <path d="M96,100 L122,106" fill="none" stroke-width="4.5"/>
+    <path d="M160,100 L134,106" fill="none" stroke-width="4.5"/>
+
+    <!-- Ojo izquierdo (afilado) -->
+    <path d="M94,116 C98,108 118,106 122,114 C118,121 99,122 94,116 Z" fill="#FFFFFF" stroke-width="2"/>
+    <ellipse cx="109" cy="115" rx="6.5" ry="7.5" fill="url(#iris)" stroke="none"/>
+    <ellipse cx="109" cy="116" rx="2.6" ry="3.6" fill="#1E1A27" stroke="none"/>
+    <circle cx="106" cy="112" r="2.3" fill="#FFFFFF" stroke="none"/>
+    <circle cx="112" cy="118" r="1.2" fill="#FFFFFF" stroke="none"/>
+    <path d="M92,114 C98,105 120,104 124,113" fill="none" stroke-width="4"/>
+    <!-- Ojo derecho -->
+    <path d="M162,116 C158,108 138,106 134,114 C138,121 157,122 162,116 Z" fill="#FFFFFF" stroke-width="2"/>
+    <ellipse cx="147" cy="115" rx="6.5" ry="7.5" fill="url(#iris)" stroke="none"/>
+    <ellipse cx="147" cy="116" rx="2.6" ry="3.6" fill="#1E1A27" stroke="none"/>
+    <circle cx="144" cy="112" r="2.3" fill="#FFFFFF" stroke="none"/>
+    <circle cx="150" cy="118" r="1.2" fill="#FFFFFF" stroke="none"/>
+    <path d="M164,114 C158,105 136,104 132,113" fill="none" stroke-width="4"/>
+
+    <!-- Nariz y sonrisa ladeada -->
+    <path d="M129,124 L126,131 L131,132" fill="none" stroke-width="2"/>
+    <path d="M118,142 Q130,145 140,138" fill="none" stroke-width="2.5"/>
+  </g>
+</svg>
