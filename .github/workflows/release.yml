@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  pruebas:
+    runs-on: windows-latest
+    env:
+      SDL_VIDEODRIVER: dummy
+      SDL_AUDIODRIVER: dummy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests
+
+  empaquetar:
+    needs: pruebas
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt pyinstaller
+      - name: Generar SANKAI.exe
+        run: pyinstaller --noconfirm --onefile --windowed --name SANKAI --add-data "assets;assets" main.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SANKAI-windows
+          path: dist/SANKAI.exe
+      - name: Publicar Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/SANKAI.exe
