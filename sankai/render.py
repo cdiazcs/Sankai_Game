@@ -12,14 +12,12 @@ from .graphics.boss_fx import boss_title
 from .ui import endscreen
 from .ui.prologue_view import PrologueView
 from .ui import display
-from .ui.intro_panel import IntroPanel
 
 class Renderer:
     def __init__(self, screen):
         self.window = screen
         self.s = self.frame = pg.Surface((W, H))   # lienzo lógico: el juego siempre dibuja a W×H
         self._dest = None                           # zona escalada de la ventana (se recalcula al cambiarla)
-        self.intro = IntroPanel()
         self.fonts = {}
         hud.reset_fonts()   # Fase 7: las fuentes cacheadas de una sesión anterior de pygame no son válidas
         self.backgrounds = [self.make_background(i) for i in range(4)]
@@ -121,7 +119,11 @@ class Renderer:
             poly([(-28,30),(0,17),(28,30),(16,50),(-16,50)], mix(palette.SOMBRA_FACE, palette.SOMBRA_FACE_RAGE, k))
             poly([(-12,25),(12,25),(0,37)], (30,26,39))
 
-    def draw(self, g, fps, prologue=None):
+    def draw(self, g, fps, prologue=None, intro=None):
+        if intro is not None and not intro.done:   # intro a pantalla completa (video + texto)
+            intro.draw(self.frame)
+            self._present()
+            return
         if prologue is not None and not prologue.done:   # Fase 6: prólogo en lugar del juego
             self.prologue_view.draw(self, prologue, self.clock())
             self._present()
@@ -170,8 +172,7 @@ class Renderer:
             self.spirit.draw_world(self.s, g)
 
         # Dibujar Sello (Si no es nivel de jefe final puro)
-        # En el menú el clip de intro sustituye al sello; sin fotogramas, el sello queda de respaldo
-        if g.level < 3 and not (g.state == 'menu' and self.intro.has_frames()):
+        if g.level < 3:
             c = (245,210,110) if g.gate else COLORS[g.level]
             self.glow(tx,ty,65,c)
             pg.draw.polygon(self.s,c,transform([(0,-30),(23,0),(0,30),(-23,0)],tx,ty,g.stage_time))
@@ -333,7 +334,6 @@ class Renderer:
                 for i, line in enumerate(lines):
                     self.text(line, 480, 230 + i*36, 20, center=True)
                 self.text('ENTER · COMENZAR', 480, 470, 25, (245,193,90), True)
-                self.intro.draw(self.s, self.clock())
             else:
                 # Fase 6: causa, sellos, puntuación y tiempo (mm:ss); ENTER parpadea
                 endscreen.draw(self, g, self.clock())

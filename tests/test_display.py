@@ -85,7 +85,9 @@ def state_of(g):
 class TestF11(unittest.TestCase):
     def test_f11_does_not_change_game(self):
         key = lambda k: pg.event.Event(pg.KEYDOWN, key=k, mod=0, unicode='', scancode=0)
-        script = [[key(pg.K_RETURN)], [], [key(pg.K_F11)], [key(pg.K_F11)], [pg.event.Event(pg.QUIT)]]
+        # 1.er Enter: intro → menú; 2.º Enter: menú → partida
+        script = [[key(pg.K_RETURN)], [key(pg.K_RETURN)], [], [key(pg.K_F11)], [key(pg.K_F11)],
+                  [pg.event.Event(pg.QUIT)]]
         states, sizes = [], []
 
         def fake_get(*a, **k):
@@ -127,7 +129,8 @@ class TestSoundKeys(unittest.TestCase):
                 return ev
 
         key = lambda k: pg.event.Event(pg.KEYDOWN, key=k, mod=0, unicode='', scancode=0)
-        script = [[key(pg.K_RETURN)], [key(pg.K_m)], [key(pg.K_m)], [key(pg.K_q)], [], [pg.event.Event(pg.QUIT)]]
+        script = [[key(pg.K_RETURN)], [key(pg.K_RETURN)], [key(pg.K_m)], [key(pg.K_m)], [key(pg.K_q)], [],
+                  [pg.event.Event(pg.QUIT)]]
         states = []
 
         def fake_get(*a, **k):

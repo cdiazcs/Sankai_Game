@@ -2,15 +2,19 @@
 
 ## Estado actual
 
-El único recurso externo es el **clip de intro del menú** (ver abajo). No hay archivos de audio ni fuentes externas, y no se descarga nada durante la ejecución. El juego funciona sin conexión a internet.
+El único recurso externo es la **intro** (video y audio, ver abajo). No hay fuentes externas, y no se descarga nada durante la ejecución. El juego funciona sin conexión a internet.
 
-### Clip de intro del menú
+### Intro (pantalla inicial)
 
-- Archivos: `assets/intro/frame_001.jpg` … `frame_150.jpg`, de 320x180 px, a 15 fps y sin sonido. Son 10 s en bucle y ocupan unos 1.76 MB en total.
-- Se generaron a partir de `intro.mp4` (H.264 de 1280x720 a 30 fps, 10.13 s), que no se versiona, con:
-  `ffmpeg -i intro.mp4 -t 10 -an -vf "fps=15,scale=320:180" -q:v 4 assets/intro/frame_%03d.jpg`
-- Los dibuja `sankai/ui/intro_panel.py`, escalados una vez a 192x108. Si faltan los fotogramas, el menú muestra el sello del nivel 0 como antes.
-- **Autor, origen y licencia de `intro.mp4`: pendiente de confirmar.**
+- Al ejecutar el juego aparece primero la intro a pantalla completa: el video en bucle con su audio. Enter lleva al menú y otro Enter empieza la partida. La dibuja `sankai/ui/intro_screen.py`.
+- **Autor, origen y licencia de `intro.mp4` (H.264 de 1280x720 a 30 fps, 10.13 s): pendiente de confirmar.** El audio está activado (`PROVENANCE_CONFIRMED = True`) por decisión del equipo.
+- **Fotogramas:** `assets/intro/frame_001.jpg` … `frame_150.jpg`, de 640x360 px a 15 fps, 10 s en bucle, unos 4.5 MB en total. Se generaron con:
+  `ffmpeg -y -i intro.mp4 -t 10 -an -vf "fps=15,scale=640:360" -q:v 4 assets\intro\frame_%03d.jpg`
+  Se guardan en memoria como JPG comprimidos, y se decodifican y escalan a 960x540 solo cuando cambia el fotograma (unos 2.9 ms por cambio en la laptop de pruebas).
+- **Audio:** `assets/intro/intro.ogg`, de 10.0 s exactos, con fundidos de 50 ms al principio y al final. Suena en bucle con `pygame.mixer.music` a volumen 0.5 y M lo silencia. El fotograma se calcula a partir de la posición del audio para que imagen y sonido no se separen. Se generó con:
+  `ffmpeg -y -i intro.mp4 -vn -af "loudnorm=I=-16:TP=-1.5:LRA=11,atrim=0:10,apad=whole_dur=10,afade=t=in:d=0.05,afade=t=out:st=9.95:d=0.05" -ar 44100 -ac 2 -c:a libvorbis -q:a 4 assets\intro\intro.ogg`
+  - Lleva `-ar 44100` porque a 192 kHz, la frecuencia que deja `loudnorm`, pygame no lo reproduce.
+  - Lleva `atrim` y `apad` porque con solo `-t 10` se decodifica como 9.969 s y el video se desfasaría unos 31 ms en cada vuelta.
 
 ### Gráficos
 
@@ -37,9 +41,7 @@ Todo se dibuja por código con `pygame.draw` y `pygame.transform`. Son primitiva
 - Se generan al arrancar: 12 sonidos, unos 6.5 s de audio en total, mono, 22050 Hz y 16 bits.
 - Hay un sonido para cada uno de estos eventos: ataque, esquive, Nina, Illapa, Killa, Retorno de los Apus, daño recibido, sello recogido, cambio de fase del jefe, derrota del jefe, victoria y derrota.
 - El volumen inicial es 0.3 y la tecla M silencia. Si el equipo no tiene dispositivo de audio, el juego sigue sin sonido.
-- El audio original de `intro.mp4` está en `assets/intro/intro.ogg`. Suena en bucle mientras se está en el menú, sincronizado con el recuadro del video, y se corta con Enter o Espacio (`sankai/ui/intro_audio.py`). Se generó con:
-  `ffmpeg -y -i intro.mp4 -vn -af "loudnorm=I=-16:TP=-1.5:LRA=11,atrim=0:10,apad=whole_dur=10" -ar 44100 -ac 2 -c:a libvorbis -q:a 4 assets\intro\intro.ogg`
-  Lleva `-ar 44100` porque a 192 kHz, la frecuencia que deja `loudnorm`, pygame lo carga vacío. Lleva `atrim` y `apad` para que dure exactamente 10.0 s, igual que los 150 fotogramas, y no se desfase en cada vuelta. **Está activado (`PROVENANCE_CONFIRMED = True`) por decisión del equipo, aunque el autor y la licencia del video siguen pendientes de registrar aquí.**
+- El audio de la intro es el único que no se genera por código; ver la sección "Intro".
 
 ### Fuentes
 
@@ -56,4 +58,5 @@ Completar una fila por cada archivo externo que se añada (imagen, sonido, músi
 
 | Archivo en el repositorio | Tipo (imagen/audio/fuente) | Autor | Fuente (URL o "creado por el equipo") | Licencia | ¿Requiere atribución? | Fecha de descarga / creación | Modificaciones |
 |---|---|---|---|---|---|---|---|
-| `assets/intro/frame_*.jpg` (150) | imagen | Pendiente | Pendiente (derivado de `intro.mp4`) | Pendiente | Pendiente | 2026-12-10 (extracción de fotogramas) | Recorte a 10 s, 15 fps, 320x180, sin audio |
+| `assets/intro/frame_*.jpg` (150) | imagen | Pendiente | Pendiente (derivado de `intro.mp4`) | Pendiente | Pendiente | 2026-12-10 (extracción de fotogramas) | Recorte a 10 s, 15 fps, 640x360, sin audio |
+| `assets/intro/intro.ogg` | audio | Pendiente | Pendiente (derivado de `intro.mp4`) | Pendiente | Pendiente | 2026-12-10 (extracción del audio) | Recorte a 10.0 s, normalizado (loudnorm), fundidos de 50 ms, 44.1 kHz |
