@@ -264,6 +264,3 @@ def surface(grid, scale=1, rage=False):
         _cache[key] = s
     return s
 
-
-def clear_cache():
-    _cache.clear()

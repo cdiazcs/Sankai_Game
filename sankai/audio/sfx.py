@@ -137,7 +137,7 @@ class SfxWatch:
         if prev is None:
             return []
         state, level, hp, seals, cool = cur
-        pstate, plevel, php, pseals, pcool = prev
+        pstate, _, php, pseals, pcool = prev
         events = []
         if state == 'play' and pstate == 'play':
             if len(cool) == len(pcool):
@@ -191,6 +191,7 @@ class Sfx:
         return self.muted
 
     def play(self, name):
+        """Reproduce un efecto; devuelve False si está en silencio o no hay audio."""
         if self.muted or not self.available or name not in self.sounds:
             return False
         self.sounds[name].play()

@@ -16,6 +16,7 @@ AVATAR_POS = (28, 396)          # a la izquierda del nombre y del texto de la vo
 
 
 class PrologueView:
+    """Dibuja el prólogo: las tres voces, el texto del panel actual y el avatar de quien habla."""
     def __init__(self, size):
         self.tiger = pg.Surface(size, pg.SRCALPHA)
         self.fade = pg.Surface(size)

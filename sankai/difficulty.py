@@ -5,7 +5,7 @@ DEFAULT = 'intermedio'
 LABELS = {'basico': 'BÁSICO', 'intermedio': 'INTERMEDIO', 'avanzado': 'AVANZADO'}
 
 TIME_LIMIT = 270                  # s, igual en las tres (model.LIMIT)
-BOSS_HP = {1: 20, 2: 25, 3: 40}   # vida del jefe en intermedio (model.py, Game.enter)
+BOSS_HP = {1: 20, 2: 25, 3: 40}   # vida del jefe en intermedio (los valores originales del juego)
 
 TABLE = {
     #              vida jugador, x vida jefe, x enfriamiento de disparos enemigos
@@ -16,6 +16,7 @@ TABLE = {
 
 
 def check(name):
+    """Devuelve name si es una dificultad válida; si no, lanza ValueError."""
     if name not in TABLE:
         raise ValueError(f'dificultad desconocida: {name!r} (usa {", ".join(LEVELS)})')
     return name

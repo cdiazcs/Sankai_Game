@@ -35,6 +35,7 @@ def frame_index(t, count=FRAME_COUNT, fps=FPS):
 
 
 class IntroScreen:
+    """Intro a pantalla completa: video en bucle desde fotogramas JPG y su audio, hasta pulsar Enter."""
     def __init__(self, folder=FOLDER, audio=PROVENANCE_CONFIRMED, volume=VOLUME):
         self.folder = Path(folder)
         self.audio = audio

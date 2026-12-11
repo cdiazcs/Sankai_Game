@@ -4,7 +4,7 @@ try:
     import pygame as pg
 except ImportError:
     sys.exit('Instala Pygame: python -m pip install -r requirements.txt')
-from sankai.model import Game,W,H
+from sankai.model import Game,W,H,LIMIT
 from sankai import difficulty
 from sankai.render import Renderer
 from sankai.ui import display
@@ -44,7 +44,7 @@ def main():
         sfx.observe(g)
         if g.state=='play' and started is not None:
             g.elapsed=max(g.elapsed,time.monotonic()-started)
-            if g.elapsed>=270:g.state='lose'
+            if g.elapsed>=LIMIT:g.state='lose'
         r.draw(g,clock.get_fps(),prologue=prologue,intro=intro);pg.display.flip()
     pg.quit()
 if __name__=='__main__':main()

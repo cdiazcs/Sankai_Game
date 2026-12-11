@@ -8,18 +8,17 @@ _KEY = (0, 0, 0)
 
 
 class BossView:
+    """Dibuja la telegrafía de los meteoros del jefe final."""
     def __init__(self, size):
         self.w, self.h = size
         # Capa con colorkey: las columnas se pintan opacas y la capa entera recibe un solo alfa,
         # así dos columnas solapadas no se oscurecen más que una.
         self.layer = pg.Surface(size)
         self.layer.set_colorkey(_KEY)
-        self.last_columns = 0   # columnas dibujadas en el último cuadro (humo / depuración)
 
     def telegraph(self, surface, g):
         """Columna translúcida de 36 px desde la zona de juego hasta g.y por cada meteoro."""
         cols = boss_fx.meteor_columns(g.shots, g.y)
-        self.last_columns = len(cols)
         top, bottom = PLAY_TOP, int(g.y)
         if not cols or bottom <= top:
             return

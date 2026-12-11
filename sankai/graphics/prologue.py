@@ -25,6 +25,7 @@ PANELS = (
 
 
 class Prologue:
+    """Estado del prólogo: texto que se escribe solo, Enter para completar o avanzar, y fundido final."""
     def __init__(self, panels=PANELS):
         self.panels = tuple(panels)
         self.index = 0

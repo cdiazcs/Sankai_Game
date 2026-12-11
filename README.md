@@ -70,7 +70,8 @@ Responsable del motor gráfico y la experiencia audiovisual.
 
 Archivos principales:
 - `sankai/render.py`
-- `assets/` (por desarrollar)
+- `sankai/graphics/`, `sankai/ui/`, `sankai/audio/`
+- `assets/`
 
 ### Responsabilidades compartidas
 
@@ -88,7 +89,7 @@ Archivos principales:
 | 1 | El santuario olvidado | Dominar el poder de Nina y recuperar el primer sello. |
 | 2 | La tormenta de Illapa | Reflejar proyectiles y recuperar el segundo sello. |
 | 3 | El retorno de los Apus | Utilizar clones espirituales y recuperar el último sello. |
-| Final | Dimensión espiritual | Derrotar a la Sombra del Olvido. |
+| Final | La Sombra del Olvido | Derrotar a la Sombra del Olvido. |
 
 ## Computación Gráfica
 
@@ -110,8 +111,8 @@ El proyecto aplica conceptos desarrollados durante el curso:
 
 ## Tecnologías
 
-- Python 3.10 - 3.13
-- Pygame
+- Python 3.10 - 3.13 (probado con 3.12)
+- Pygame 2 (`requirements.txt`)
 - Git y GitHub
 - Unittest
 
@@ -119,35 +120,34 @@ El proyecto aplica conceptos desarrollados durante el curso:
 
 ```text
 SANKAI/
-├── main.py
+├── main.py              # bucle principal: intro, menú, prólogo y partida
 ├── requirements.txt
-├── README.md
 ├── sankai/
-│   ├── __init__.py
-│   ├── geometry.py
-│   ├── model.py
-│   └── render.py
-├── tests/
-│   └── test_game.py
-└── docs/
-    ├── CONCEPTO_ORIGINAL.md
-    ├── PLAN.md
-    └── TESTS.txt
+│   ├── model.py         # lógica del juego (sin pygame)
+│   ├── geometry.py      # vectores, reflexión, interpolación, Bézier
+│   ├── difficulty.py    # tabla de dificultades
+│   ├── render.py        # dibujo de cada cuadro y escalado a la ventana
+│   ├── graphics/        # sprites, pixel art, partículas, efectos, prólogo
+│   ├── ui/              # HUD, avatares, intro, pantallas finales, ventana
+│   └── audio/           # efectos de sonido generados por código
+├── assets/
+│   ├── intro/           # fotogramas y audio de la intro
+│   └── avatars/         # avatares (SVG y PNG)
+├── tools/               # conversión de avatares SVG a PNG (fuera del juego)
+├── docs/                # concepto, plan, pruebas y procedencia de recursos
+└── tests/               # pruebas automatizadas
 ```
 
-La arquitectura separa la lógica del videojuego, las operaciones matemáticas y el renderizado gráfico.
+La lógica del juego (`model.py`) no depende de Pygame; el dibujo solo lee el estado del juego.
 
 ## Instalación y ejecución
 
-Crear un entorno virtual:
-
-```bash
-python -m venv .venv
-```
+Crear un entorno virtual e instalar Pygame en él. **`python` sin el entorno virtual no tiene Pygame**: usa siempre el Python de `.venv`.
 
 ### Windows
 
 ```powershell
+python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe main.py
 ```
@@ -155,6 +155,7 @@ python -m venv .venv
 ### Ubuntu / macOS
 
 ```bash
+python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python main.py
 ```
@@ -163,25 +164,46 @@ python -m venv .venv
 
 | Tecla | Acción |
 |-------|--------|
-| WASD / Flechas | Movimiento |
-| J | Ataque básico |
+| WASD / Flechas | Mover |
+| J | Atacar |
 | Espacio | Esquivar |
-| Q | Poder de Nina |
+| Q | Onda de Nina |
 | E | Reflejo de Illapa |
-| R | Ilusión de Killa |
+| R | Eco de Killa |
 | F | Retorno de los Apus |
 | F1 | Modo técnico |
-| Enter | Iniciar o reiniciar |
+| F11 | Pantalla completa |
+| M | Silenciar |
+| Enter | Avanzar (intro y prólogo) y empezar |
+| ← → (en el menú) | Cambiar la dificultad |
 | Esc | Salir |
+
+## Dificultades
+
+Se eligen en el menú con ← →. La partida dura 4:30 en las tres.
+
+| Dificultad | Vida de Sayri | Vida del jefe (niveles 1 / 2 / 3) | Disparos enemigos |
+|---|---|---|---|
+| Básico | 7 | 15 / 19 / 30 | más lentos (×1.3 de espera) |
+| Intermedio (por defecto) | 5 | 20 / 25 / 40 | normales |
+| Avanzado | 3 | 25 / 31 / 50 | más rápidos (×0.75 de espera) |
 
 ## Pruebas
 
-```bash
-python -m unittest discover -s tests -v
-python -m compileall -q main.py sankai tests
+Windows:
+
+```powershell
+.venv\Scripts\python.exe -m unittest discover -s tests -v
+.venv\Scripts\python.exe -m compileall -q main.py sankai tests
 ```
 
-La versión inicial cuenta con 13 pruebas automatizadas de geometría y lógica del videojuego. La validación gráfica y de jugabilidad se realizará durante el desarrollo.
+Ubuntu / macOS: lo mismo con `.venv/bin/python`.
+
+Hay 191 pruebas automatizadas (lógica, geometría, dificultad, dibujo, HUD, sonido e intro). Las de dibujo y sonido funcionan sin ventana ni altavoces.
+
+## Recursos
+
+La procedencia de los gráficos, el audio, la intro y los avatares está en [docs/RECURSOS.md](docs/RECURSOS.md).
 
 ## Ramas de desarrollo
 
@@ -195,22 +217,21 @@ Cada integrante trabajará en su propia rama. Los cambios serán integrados en `
 
 ## Estado del proyecto
 
-Versión actual: v0.1 - Prototipo inicial.
-
 - [x] Motor base.
-- [x] Mecánicas iniciales de combate.
+- [x] Mecánicas de combate.
 - [x] Sistema de habilidades.
 - [x] Progresión de niveles.
-- [x] Lógica inicial del jefe final.
+- [x] Lógica del jefe final.
 - [x] Condiciones de victoria y derrota.
-- [x] Pruebas iniciales de lógica.
-- [ ] Diseño gráfico definitivo.
-- [ ] Sprites y animaciones avanzadas.
+- [x] Tres niveles de dificultad.
+- [x] Pruebas automatizadas.
+- [x] Sprites de pixel art y animaciones de Sayri.
+- [x] Intro, prólogo, HUD y pantallas finales.
+- [x] Efectos de sonido.
 - [ ] Escenarios y obstáculos.
-- [ ] Cinemáticas anime.
-- [ ] Música y sonido.
 - [ ] Pulido de jugabilidad.
-- [ ] Validación gráfica y rendimiento.
+- [ ] Pruebas con jugadores (`docs/PRUEBAS.md`).
+- [ ] Validación de rendimiento en la ventana real.
 - [ ] Gameplay final.
 
 ## GameJam 2026-II

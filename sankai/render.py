@@ -15,6 +15,7 @@ from .ui import display
 from . import difficulty
 
 class Renderer:
+    """Dibuja el juego en un lienzo lógico de W×H y lo escala a la ventana. Solo lee g."""
     def __init__(self, screen):
         self.window = screen
         self.s = self.frame = pg.Surface((W, H))   # lienzo lógico: el juego siempre dibuja a W×H
@@ -84,6 +85,7 @@ class Renderer:
             img.set_alpha(255)   # None quitaría la transparencia por píxel
 
     def draw_boss(self, b, t):
+        """Jefe del nivel: pixel art si está disponible; si no, el dibujo vectorial original."""
         if self.pixel is not None:   # jefes en pixel art: Illapa y Nina x3, la Sombra x4
             k = self.fx.boss_mix(b) if b.level == 3 else 0.
             glow = {1: COLORS[1], 2: COLORS[0]}.get(b.level) or mix(palette.SOMBRA, palette.SOMBRA_RAGE, k)
@@ -93,7 +95,7 @@ class Renderer:
         # JEFE 1: ILLAPA (Nube de tormenta)
         if b.level == 1:
             self.glow(b.x, b.y, 80, COLORS[1])
-            pg.draw.circle(self.s, (84,194,255), (int(b.x), int(b.y)), 45)
+            pg.draw.circle(self.s, palette.ILLAPA, (int(b.x), int(b.y)), 45)
             for i in range(3):
                 angle = t * 2 + i * (math.pi * 2 / 3)
                 px, py = b.x + math.cos(angle) * 50, b.y + math.sin(angle) * 50
@@ -123,13 +125,14 @@ class Renderer:
             poly([(-65,-25),(-58,-77),(-25,-53),(25,-53),(58,-77),(65,-25),(59,30),(32,58),(0,70),(-32,58),(-59,30)], base_col)
             
             for sign in (-1,1):
-                poly([(sign*12,-52),(sign*23,-25),(sign*36,-51)], (30,26,39))
-                poly([(sign*61,-12),(sign*30,3),(sign*58,13)], (30,26,39))
+                poly([(sign*12,-52),(sign*23,-25),(sign*36,-51)], palette.OUTLINE)
+                poly([(sign*61,-12),(sign*30,3),(sign*58,13)], palette.OUTLINE)
                 poly([(sign*45,-17),(sign*12,-10),(sign*30,5)], c)
             poly([(-28,30),(0,17),(28,30),(16,50),(-16,50)], mix(palette.SOMBRA_FACE, palette.SOMBRA_FACE_RAGE, k))
-            poly([(-12,25),(12,25),(0,37)], (30,26,39))
+            poly([(-12,25),(12,25),(0,37)], palette.OUTLINE)
 
     def draw(self, g, fps, prologue=None, intro=None):
+        """Un cuadro completo: intro, prólogo o juego (con menú y pantallas finales), y lo presenta."""
         if intro is not None and not intro.done:   # intro a pantalla completa (video + texto)
             intro.draw(self.frame)
             self._present()
@@ -307,12 +310,12 @@ class Renderer:
         # Barras de Vida y Energía (Estilo Chacana)
         self.text('VIDA', 66, 75, 16)
         for i in range(g.max_hp):
-            color = (185, 59, 55) if i < g.hp else (50, 50, 50)
+            color = palette.SAYRI if i < g.hp else (50, 50, 50)
             pg.draw.rect(self.s, color, (116 + i*25, 78, 20, 12), border_radius=2)
             
         self.text('ENERGIA', 266, 75, 16)
         pg.draw.rect(self.s, (30, 30, 30), (336, 78, 150, 12), border_radius=2)
-        pg.draw.rect(self.s, (84, 194, 255), (336, 78, int(150 * g.energy / 100), 12), border_radius=2)
+        pg.draw.rect(self.s, palette.ILLAPA, (336, 78, int(150 * g.energy / 100), 12), border_radius=2)
 
         hud.draw_seals(self.s, g.seals)   # tres iconos (Nina, Illapa, Killa) y "n/3" debajo
         self.text(f'PUNTOS {g.score}', 790, 75, 16)
@@ -346,7 +349,7 @@ class Renderer:
             layer = pg.Surface((W,H), pg.SRCALPHA)
             layer.fill((10,12,20,218))
             self.s.blit(layer,(0,0))
-            self.text('SANKAI', 480, 105, 64, (245,193,90), True)
+            self.text('SANKAI', 480, 105, 64, palette.HUD_GOLD, True)
             self.text('EL DESPERTAR DE LOS APUS', 480, 165, 27, center=True)
             
             if g.state == 'menu':
@@ -359,8 +362,8 @@ class Renderer:
                 ]
                 for i, line in enumerate(lines):
                     self.text(line, 480, 230 + i*36, 20, center=True)
-                self.text(f'<  DIFICULTAD: {difficulty.LABELS[g.difficulty]}  >', 480, 420, 20, (245,193,90), True)   # flechas izq./der.
-                self.text('ENTER · COMENZAR', 480, 470, 25, (245,193,90), True)
+                self.text(f'<  DIFICULTAD: {difficulty.LABELS[g.difficulty]}  >', 480, 420, 20, palette.HUD_GOLD, True)   # flechas izq./der.
+                self.text('ENTER · COMENZAR', 480, 470, 25, palette.HUD_GOLD, True)
             else:
                 # Fase 6: causa, sellos, puntuación y tiempo (mm:ss); ENTER parpadea
                 endscreen.draw(self, g, self.clock())

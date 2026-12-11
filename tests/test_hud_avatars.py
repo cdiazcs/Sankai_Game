@@ -229,7 +229,6 @@ class TestInRenderer(unittest.TestCase):
                 self.assertEqual(tuple(s.get_at((f.centerx, f.top)))[:3], palette.HUD_GOLD)
 
     def test_boss_badge_shows_each_boss_god(self):
-        from sankai.render import Renderer
         for level, god in ((1, 'illapa'), (2, 'nina'), (3, 'sombra')):
             clear_caches()
             calls = []

@@ -51,6 +51,7 @@ BOSS_SPRITE = {1: 'illapa', 2: 'nina', 3: 'sombra'}
 
 
 class PixelView:
+    """Dibuja los sprites de pixel art con una caché acotada de versiones escaladas."""
     def __init__(self, limit=MAX_CACHED):
         self.limit = limit
         self._cache = {}

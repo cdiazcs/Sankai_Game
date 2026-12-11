@@ -102,7 +102,7 @@ class TestSayriFrames(unittest.TestCase):
     def test_attack_and_dash(self):
         self.assertEqual(pv.sayri_frame('attack', 1., .3, self.still), ('attack', 0))
         self.assertEqual(pv.sayri_frame('dash', 1., 0., self.still), ('dash', 0))
-        # cooldown terminado: el modelo deja "attack"; vuelve a quieto
+        # "attack" con el cooldown terminado: se dibuja quieto
         self.assertEqual(pv.sayri_frame('attack', 0., 0., self.still)[0], 'idle')
 
     def test_drawn_image_changes_when_walking_and_attacking(self):

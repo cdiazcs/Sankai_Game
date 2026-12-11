@@ -31,6 +31,7 @@ def shake_offset(rng, amplitude):
 
 
 class ScreenFX:
+    """Destellos y temblor de pantalla, con su propio generador aleatorio."""
     def __init__(self, seed=99):
         self.rng = random.Random(seed)
         self.flash = 0.
@@ -123,6 +124,7 @@ class FX:
         self._dust = 0.
 
     def frame(self, g, dt):
+        """Avanza un cuadro: detecta eventos en g (solo lectura) y actualiza partículas y pantalla."""
         for ev in self.tracker.observe(g):
             self.apply(ev, dt)
         for ev in self.boss.observe(g):

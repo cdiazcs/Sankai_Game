@@ -98,6 +98,7 @@ def skill_avatar_state(k, g):
 
 
 def draw_skill_bar(surface, g):
+    """Tarjetas Q/E/R/F con su avatar: listas, en enfriamiento (se vacían) o bloqueadas."""
     dy = BAR_Y - AVATAR_Y                  # las tarjetas van debajo de los avatares
     layer = pg.Surface(SKILL_AREA.size, pg.SRCALPHA)
     for k in range(4):
@@ -217,6 +218,7 @@ def badge_flash(phase_t, duration=BOSS_FLASH):
 
 
 def draw_boss_badge(surface, level, label_rect, flash=0.):
+    """Avatar del jefe junto a su etiqueta; flash (0..1) es el destello del cambio de fase."""
     rect = boss_badge_rect(label_rect)
     color = palette.BOSS_COLORS.get(level, palette.SOMBRA)
     pg.draw.rect(surface, palette.OUTLINE, rect.inflate(4, 4), border_radius=8)

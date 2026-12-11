@@ -1,8 +1,8 @@
 from dataclasses import dataclass, field
-from math import hypot, cos, sin, pi, atan2, sqrt
+from math import cos, sin, pi, atan2
 from collections import deque
 import random
-from .geometry import norm, reflect, clamp, lerp, distance, get_angle, bezier
+from .geometry import norm, reflect, clamp, lerp, distance, get_angle
 from . import difficulty as diff
 
 W, H = 960, 600
