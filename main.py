@@ -5,6 +5,7 @@ try:
 except ImportError:
     sys.exit('Instala Pygame: python -m pip install -r requirements.txt')
 from sankai.model import Game,W,H
+from sankai import difficulty
 from sankai.render import Renderer
 from sankai.ui import display
 from sankai.audio.sfx import Sfx
@@ -29,6 +30,7 @@ def main():
                 elif e.key==pg.K_RETURN and prologue is not None and not prologue.done:prologue.press()
                 elif e.key==pg.K_RETURN and g.state=='menu' and prologue is None:prologue=Prologue()
                 elif e.key==pg.K_RETURN and g.state!='play':g.reset();acc=0;pending=[];started=time.monotonic()
+                elif e.key in (pg.K_LEFT,pg.K_RIGHT) and g.state=='menu' and intro.done and prologue is None:g.difficulty=difficulty.cycle(g.difficulty,1 if e.key==pg.K_RIGHT else -1)
                 elif g.state=='play':
                     mapping={pg.K_q:0,pg.K_e:1,pg.K_r:2,pg.K_f:3,pg.K_SPACE:'dash'}
                     if e.key in mapping:pending.append(mapping[e.key])

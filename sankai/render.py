@@ -12,6 +12,7 @@ from .graphics.boss_fx import boss_title
 from .ui import endscreen
 from .ui.prologue_view import PrologueView
 from .ui import display
+from . import difficulty
 
 class Renderer:
     def __init__(self, screen):
@@ -358,6 +359,7 @@ class Renderer:
                 ]
                 for i, line in enumerate(lines):
                     self.text(line, 480, 230 + i*36, 20, center=True)
+                self.text(f'<  DIFICULTAD: {difficulty.LABELS[g.difficulty]}  >', 480, 420, 20, (245,193,90), True)   # flechas izq./der.
                 self.text('ENTER · COMENZAR', 480, 470, 25, (245,193,90), True)
             else:
                 # Fase 6: causa, sellos, puntuación y tiempo (mm:ss); ENTER parpadea
